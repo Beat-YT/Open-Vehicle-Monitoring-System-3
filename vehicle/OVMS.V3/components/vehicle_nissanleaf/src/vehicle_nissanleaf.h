@@ -216,6 +216,8 @@ class OvmsVehicleNissanLeaf : public OvmsVehicle
     OvmsMetricFloat *m_battery_out_power_limit;
     OvmsMetricFloat *m_battery_in_power_limit;
     OvmsMetricFloat *m_battery_chargerate_max;
+    OvmsMetricBool *m_battery_relay_main;
+    OvmsMetricFloat *m_inverter_voltage;
     OvmsMetricString *m_charge_limit;
     OvmsMetricVector<int> *m_charge_duration;
     OvmsMetricVector<string> *m_charge_duration_label;
@@ -254,6 +256,7 @@ class OvmsVehicleNissanLeaf : public OvmsVehicle
     bool   cfg_enable_write;                            // Enable/disable can write (polling and commands
     bool   cfg_enable_autocharge;                       // Enable/disable automatic charge control based on SOC or range
     bool   cfg_ze1;                                     // Enable/disable ZE1 specific features
+    bool   cfg_aze0;                                    // True for model years 2013 to 2015 (not ZE1)
     bool   cfg_soh_newcar;                              // True if SOH is calculated from new car max ah, false if from BMS
     string cfg_limit_range_calc;                        // What range calc to use for charge to range feature
     float  cfg_speed_divisor;                           // Divisor used for dividing raw speed value received from can1 0x284 msg

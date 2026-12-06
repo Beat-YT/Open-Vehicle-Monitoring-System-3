@@ -1,6 +1,14 @@
 Open Vehicle Monitor System v3 - Change log
 
 ????-??-?? ???  ???????  OTA release
+- Nissan Leaf, model year set to 2013, 2014 or 2015:
+    - 0x5c0 byte 2 sets v.b.p.temp.max, v.b.p.temp.avg and v.b.p.temp.min by the multiplexer in
+      byte 0 bits 7-6 (1 max, 2 average, 3 min), while the BMS poll has not supplied them.
+    - Main relay state from 0x1d4 (byte 4 bit 2; with that and byte 5 bit 6 both clear, inverter
+      voltage above 100 V) and inverter voltage from 0x1da (byte 0 * 2).
+  New metrics:
+    xnl.v.b.relay.main                 -- main relays closed
+    xnl.v.i.voltage                    -- inverter voltage in V
 - Nissan Leaf, model year set to 2013 or later (not ZE1):
     - Car on is detected from the ready lamp (0x50d). Since the CAN2 filter was added, v.e.on was only
       set when shifting to D or R and the trip counters were not reset.

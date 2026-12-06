@@ -213,6 +213,8 @@ OvmsVehicleNissanLeaf::OvmsVehicleNissanLeaf()
   m_battery_out_power_limit = MyMetrics.InitFloat("xnl.v.b.output.limit", SM_STALE_HIGH, 0, kW);
   m_battery_in_power_limit = MyMetrics.InitFloat("xnl.v.b.regen.limit", SM_STALE_HIGH, 0, kW);
   m_battery_chargerate_max = MyMetrics.InitFloat("xnl.v.b.charge.limit", SM_STALE_HIGH, 0, kW);
+  m_battery_relay_main = MyMetrics.InitBool("xnl.v.b.relay.main", SM_STALE_HIGH, false);
+  m_inverter_voltage = MyMetrics.InitFloat("xnl.v.i.voltage", SM_STALE_HIGH, 0, Volts);
   m_charge_limit = MyMetrics.InitString("xnl.v.c.limit.reason", SM_STALE_MIN, 0);
   m_charge_count_qc     = MyMetrics.InitInt("xnl.v.c.count.qc",     SM_STALE_NONE, 0);
   m_charge_count_l0l1l2 = MyMetrics.InitInt("xnl.v.c.count.l0l1l2", SM_STALE_NONE, 0);
@@ -440,6 +442,8 @@ void OvmsVehicleNissanLeaf::ConfigChanged(OvmsConfigParam* param)
   if (!cfg_enable_write) PollSetState(POLLSTATE_OFF);
 
   cfg_ze1 = MyConfig.GetParamValueBool("xnl", "ze1", false);
+  int model_year = MyConfig.GetParamValueInt("xnl", "modelyear", DEFAULT_MODEL_YEAR);
+  cfg_aze0 = !cfg_ze1 && model_year >= 2013 && model_year <= 2015;
 
   // Apply the CAN2 MCP2515 hardware filter for the configured Leaf variant.
   SetCan2Mcp2515Filter(m_can2, true);
@@ -1105,6 +1109,17 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan1(CAN_frame_t* p_frame)
         {
           vehicle_nissanleaf_charger_status(CHARGER_STATUS_INTERRUPTED);
         }
+      if (cfg_aze0)
+        {
+        // main relays: d[4] bit 2 = HV supplied, d[5] bit 6 = relay plus driven,
+        // with both clear the inverter voltage decides
+        bool hv_supplied = d[4] & 0x04;
+        bool relay_plus = d[5] & 0x40;
+        if (!hv_supplied && !relay_plus)
+          m_battery_relay_main->SetValue(m_inverter_voltage->AsFloat() > 100);
+        else
+          m_battery_relay_main->SetValue(hv_supplied);
+        }
     }
     break;
     case 0x1da:
@@ -1116,7 +1131,9 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan1(CAN_frame_t* p_frame)
       // d[4] bit[7] can be 0 or 1
       int16_t nl_mot_torq = (int16_t)( (d[2] & 0x07) << 8 | d[3] );
       int16_t nl_rpm =      (int16_t)( d[4] << 8 | d[5] );
-      // int16_t nl_inv_volt = (int16_t)( d[0] ) * 2; not currently used
+      // d[0] = 0xff is sent in the first frames after the inverter wakes up
+      if (cfg_aze0 && d[0] != 0xff)
+        m_inverter_voltage->SetValue(d[0] * 2);
       if ( (d[2] & 0x04) == 0x04 ) // indicates negative value
         { // pad leading 1s for 2s complement signed
         nl_mot_torq = nl_mot_torq | 0xf800;
@@ -1944,6 +1961,22 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan1(CAN_frame_t* p_frame)
       if ( (d[0]>>6) == 1 )
         {
         StandardMetrics.ms_v_bat_temp->SetValue(d[2] / 2 - 40);
+        }
+      // d[0] bits 7-6 select the value in d[2]: 1 max, 2 average, 3 min
+      if (!m_bms_has_temperatures && cfg_aze0)
+        {
+        switch (d[0] >> 6)
+          {
+          case 1:
+            StandardMetrics.ms_v_bat_pack_tmax->SetValue(d[2] / 2 - 40);
+            break;
+          case 2:
+            StandardMetrics.ms_v_bat_pack_tavg->SetValue(d[2] / 2 - 40);
+            break;
+          case 3:
+            StandardMetrics.ms_v_bat_pack_tmin->SetValue(d[2] / 2 - 40);
+            break;
+          }
         }
       /* Battery Heater as reported by the LBC.
        * Battery heating needed below -17*C
