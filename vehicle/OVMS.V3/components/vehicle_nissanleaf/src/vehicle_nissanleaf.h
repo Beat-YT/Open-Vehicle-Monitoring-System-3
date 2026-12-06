@@ -66,6 +66,7 @@
 #define CMD_SetChargeAlerts 204 // (range, soc)
 #define REMOTE_COMMAND_REPEAT_COUNT 24 // number of times to send the remote command after the first time
 #define ACTIVATION_REQUEST_TIME 10 // tenths of a second to hold activation request signal
+#define CLIMATE_CONFIRM_TIME 18 // seconds to see the climate control run after a remote start
 
 using namespace std;
 
@@ -165,6 +166,7 @@ class OvmsVehicleNissanLeaf : public OvmsVehicle
     void Ticker1(uint32_t ticker) override;
     void Ticker10(uint32_t ticker) override;
     void HandleEnergy();
+    void HandleClimate();
     void HandleCharging();
     void HandleChargeEstimation();
     void HandleExporting();
@@ -268,6 +270,8 @@ class OvmsVehicleNissanLeaf : public OvmsVehicle
     bool        m_ZE0_charger = false;                  // True if 2011-2012 ZE0 LEAF with 0x380 message (Gen 1)
     bool        m_AZE0_charger = false;                 // True if 2013+ AZE0, NV200, ZE1 LEAF with 0x390 message (Gen 2)
     bool        m_climate_really_off = false;           // Needed for AZE0 to shown correct hvac status while charging
+    bool        m_climate_seen = false;                 // HVAC activity received since the last remote climate start
+    uint8_t     m_climate_confirm_ticker = 0;           // Seconds left to see HVAC activity after a remote climate start
     bool        m_kWh_capacity_read = false;            // m_battery_energy_capacity Ah*V fallback inhibitor
 
     OvmsPoller::poll_pid_t* obdii_polls;

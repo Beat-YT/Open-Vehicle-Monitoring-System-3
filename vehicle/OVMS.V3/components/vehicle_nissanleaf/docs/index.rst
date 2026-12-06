@@ -146,6 +146,8 @@ OVMS remote climate support will 'just work' on LEAF Visia models and Visia/Acen
 
 Note: If you prefer not to unplug the Nissan TCU, all OVMS functions appart from remote climate will function just fine alongside the Nissan TCU.
 
+With the model year set to 2013, 2014 or 2015, OVMS checks a remote climate start: if it sees no heater power, no blower voltage and no HVAC on state within 18 seconds, it raises the alert ``v-nissanleaf.climate.status`` ("Climate control did not start").
+
 
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 2016-2017 LEAF models (ZE0-2)

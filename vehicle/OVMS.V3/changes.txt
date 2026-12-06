@@ -1,6 +1,10 @@
 Open Vehicle Monitor System v3 - Change log
 
 ????-??-?? ???  ???????  OTA release
+- Nissan Leaf, model year 2013 to 2015: after a remote climate start the module waits up to 18 seconds
+    for heater power (0x54f), blower voltage (0x54c) or v.e.hvac. If none is seen, xnl.cc.rqinprogress
+    is cleared and the alert v-nissanleaf.climate.status is raised. Before, xnl.cc.rqinprogress stayed
+    set and kept the automatic charge stop from running. The two wakeup frames are sent 50 ms apart.
 - Server V2 (MP): added an optional liveness check in the web UI. When enabled, the client sends
     an MP ping after the configured period without inbound traffic and reconnects if no response is
     received within another 30 seconds. When disabled, the existing `timeout.rx` workaround remains

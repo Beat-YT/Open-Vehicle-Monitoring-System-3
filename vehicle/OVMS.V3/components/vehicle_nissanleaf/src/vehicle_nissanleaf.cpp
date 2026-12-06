@@ -1542,6 +1542,7 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan1(CAN_frame_t* p_frame)
 
       if (hvac_calculated) {
         m_climate_rqinprogress->SetValue(false);
+        m_climate_seen = true;
       }
       StandardMetrics.ms_v_env_hvac->SetValue(hvac_calculated);
 
@@ -1556,6 +1557,8 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan1(CAN_frame_t* p_frame)
        * App label: AMBIENT
        */
       m_climate_really_off = (d[5] == 0x00 || d[5] == 0xf8);
+      // blower voltage in d[5], 0.05V per bit, d[1] is ff while the frame carries no HVAC data
+      if (d[1] != 0xff && d[5] > 20) m_climate_seen = true;
 
       if (d[6] != 0xff)
         {
@@ -1576,6 +1579,8 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan1(CAN_frame_t* p_frame)
        *   d[0]=0x50(80)  -> 0°C    (sentinel/HVAC off — skipped)
        * After this patch, xnl.cabintempoffset is unnecessary on ZE1.
        */
+      // heater power in d[5] bits 5-0, 300W per bit
+      if (d[5] & 0x3f) m_climate_seen = true;
       if (cfg_ze1)
         {
         if (d[0] != 0x50 && d[0] != 20)  // skip sentinels
@@ -2306,6 +2311,7 @@ void OvmsVehicleNissanLeaf::Ticker1(uint32_t ticker)
   // Update any derived values
   // Energy used varies a lot during driving
   HandleEnergy();
+  HandleClimate();
   }
 
 /**
@@ -2407,6 +2413,34 @@ void OvmsVehicleNissanLeaf::HandleEnergy()
       }
     }
   else StandardMetrics.ms_v_inv_efficiency->SetValue(100);
+  }
+
+/**
+ * Check that a remote climate start took effect (model years 2013 to 2015)
+ * Called once per second from Ticker1
+ */
+void OvmsVehicleNissanLeaf::HandleClimate()
+  {
+  if (m_climate_confirm_ticker == 0) return;
+
+  int model_year = MyConfig.GetParamValueInt("xnl", "modelyear", DEFAULT_MODEL_YEAR);
+  if (model_year < 2013 || model_year > 2015)
+    {
+    m_climate_confirm_ticker = 0;
+    return;
+    }
+
+  if (m_climate_seen)
+    {
+    ESP_LOGI(TAG, "Remote climate control running");
+    m_climate_confirm_ticker = 0;
+    }
+  else if (--m_climate_confirm_ticker == 0)
+    {
+    ESP_LOGW(TAG, "Remote climate control did not start");
+    m_climate_rqinprogress->SetValue(false);
+    MyNotify.NotifyString("alert", "v-nissanleaf.climate.status", "Climate control did not start");
+    }
   }
 
 /**
@@ -2862,6 +2896,7 @@ OvmsVehicle::vehicle_command_t OvmsVehicleNissanLeaf::CommandWakeupAZE0()
     uint8_t d8[8] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     uint8_t d1[1] = {0x00};
     m_can1->WriteStandard(0x679, 1, d1); //Wakes up the modules by spoofing VCM startup message
+    vTaskDelay(50 / portTICK_PERIOD_MS);
     m_can1->WriteStandard(0x5C0, 8, d8); //Wakes up the VCM (by spoofing empty battery request heating)
 
     return Success;
@@ -2892,6 +2927,15 @@ OvmsVehicle::vehicle_command_t OvmsVehicleNissanLeaf::RemoteCommandHandler(Remot
   // The GEN 2 Nissan TCU module sends the command repeatedly, so we start
   // m_remoteCommandTimer (which calls RemoteCommandTimer()) to do this
   // EV SYSTEM ACTIVATION REQUEST is released in the timer too
+  if (command == ENABLE_CLIMATE_CONTROL)
+    {
+    m_climate_seen = false;
+    m_climate_confirm_ticker = CLIMATE_CONFIRM_TIME;
+    }
+  else if (command == DISABLE_CLIMATE_CONTROL)
+    {
+    m_climate_confirm_ticker = 0;
+    }
   nl_remote_command = command;
   nl_remote_command_ticker = REMOTE_COMMAND_REPEAT_COUNT;
   xTimerStart(m_remoteCommandTimer, 0);
