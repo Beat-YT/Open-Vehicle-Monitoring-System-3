@@ -2056,6 +2056,8 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan2(CAN_frame_t* p_frame)
           if (cfg_enable_write) PollSetState(POLLSTATE_RUNNING);
           break;
         }
+      // 1 = shifter position 7 (B, ECO on some models), 0 = any other position
+      StandardMetrics.ms_v_env_drivemode->SetValue(((d[0] >> 3) & 7) == 7 ? 1 : 0);
       ESP_LOGV(TAG, "IncomingFrameCan2 Gear: %d", StandardMetrics.ms_v_env_gear->AsInt());
       break;
     case 0x50d:
