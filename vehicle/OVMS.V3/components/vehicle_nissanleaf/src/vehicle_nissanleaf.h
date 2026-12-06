@@ -165,6 +165,7 @@ class OvmsVehicleNissanLeaf : public OvmsVehicle
     void Ticker1(uint32_t ticker) override;
     void Ticker10(uint32_t ticker) override;
     void HandleEnergy();
+    void HandlePowerState();
     void HandleCharging();
     void HandleChargeEstimation();
     void HandleExporting();
@@ -247,6 +248,7 @@ class OvmsVehicleNissanLeaf : public OvmsVehicle
     OvmsMetricFloat *m_ac_relay_status;
     OvmsMetricInt *m_charge_mode;
     OvmsMetricString *m_connector_lock;                 // Position of the charge connector lock switch
+    OvmsMetricString *m_power_state;                    // asleep, off, accessory, on or ready
 
     int    cfg_ev_request_port = DEFAULT_PIN_EV;        // EGPIO port number for EV SYSTEM ACTIVATION REQUEST
     int    cfg_allowed_rangedrop;                       // Allowed drop of range after charging
@@ -272,6 +274,10 @@ class OvmsVehicleNissanLeaf : public OvmsVehicle
     bool        m_climate_really_off = false;           // Needed for AZE0 to shown correct hvac status while charging
     bool        m_ready = false;                        // True while the ready lamp (0x50d) is on
     bool        m_alarm_armed = false;                  // True while the alarm is armed (0x358)
+    uint8_t     m_ev_on_off = 0;                        // 0x11a byte 1 bits 7-6, 1 = ignition on
+    uint8_t     m_bcm_state = 0;                        // 0x60d byte 1 bits 2-1
+    uint32_t    m_can1_rx_time = 0;                     // Time of the last frame received on the EV bus
+    uint32_t    m_can2_rx_time = 0;                     // Time of the last frame received on the CAR bus
     bool        m_kWh_capacity_read = false;            // m_battery_energy_capacity Ah*V fallback inhibitor
 
     OvmsPoller::poll_pid_t* obdii_polls;

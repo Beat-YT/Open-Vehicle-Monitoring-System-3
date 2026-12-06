@@ -235,6 +235,7 @@ OvmsVehicleNissanLeaf::OvmsVehicleNissanLeaf()
   m_ac_relay_status = MyMetrics.InitFloat("xnl.v.c.relay.ac", SM_STALE_HIGH, 0);
   m_charge_mode = MyMetrics.InitInt("xnl.v.c.mode.raw", SM_STALE_HIGH, 0);
   m_connector_lock = MyMetrics.InitString("xnl.v.c.lock.switch", SM_STALE_HIGH, 0);
+  m_power_state = MyMetrics.InitString("xnl.v.e.state", SM_STALE_MIN, 0);
   MyMetrics.InitBool("v.e.on", SM_STALE_MIN, false);
   MyMetrics.InitBool("v.e.awake", SM_STALE_MID, false);
   MyMetrics.InitBool("v.e.locked", SM_STALE_MID, false);
@@ -1096,9 +1097,13 @@ void OvmsVehicleNissanLeaf::IncomingPollReply(const OvmsPoller::poll_job_t &job,
 void OvmsVehicleNissanLeaf::IncomingFrameCan1(CAN_frame_t* p_frame)
   { // CAN1 is connected to EV-CAN
   uint8_t *d = p_frame->data.u8;
+  m_can1_rx_time = esp_log_timestamp();
 
   switch (p_frame->MsgID)
     {
+    case 0x11a:
+      m_ev_on_off = d[1] >> 6;
+      break;
     case 0x1d4:
     { // additional charge status see https://github.com/dalathegreat/leaf_can_bus_messages
       if ( (d[6] >> 7) == 0 && StandardMetrics.ms_v_charge_inprogress->AsBool() )
@@ -1964,6 +1969,7 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan1(CAN_frame_t* p_frame)
 void OvmsVehicleNissanLeaf::IncomingFrameCan2(CAN_frame_t* p_frame)
   { // CAN2 is connected to CAR-CAN
   uint8_t *d = p_frame->data.u8;
+  m_can2_rx_time = esp_log_timestamp();
 
   switch (p_frame->MsgID)
     {
@@ -2175,6 +2181,7 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan2(CAN_frame_t* p_frame)
         StandardMetrics.ms_v_env_locked->SetValue(false);
         }
 
+      m_bcm_state = (d[1]>>1) & 3;
       switch ((d[1]>>1) & 3)
         {
         case 0: // off
@@ -2355,6 +2362,31 @@ void OvmsVehicleNissanLeaf::CcDisableTimer()
   }
 
 /**
+ * Update xnl.v.e.state from one signal per step: ready lamp (0x50d), ignition on (0x11a),
+ * accessory (0x60d) and frames on the EV bus. A signal only counts while its bus is talking.
+ */
+void OvmsVehicleNissanLeaf::HandlePowerState()
+  {
+  int model_year = MyConfig.GetParamValueInt("xnl", "modelyear", DEFAULT_MODEL_YEAR);
+  if (cfg_ze1 || model_year < 2013 || model_year > 2015) return;
+
+  uint32_t now = esp_log_timestamp();
+  bool ev_awake = (now - m_can1_rx_time) < 1500;
+  bool car_awake = (now - m_can2_rx_time) < 1500;
+
+  if (car_awake && m_ready)
+    m_power_state->SetValue("ready");
+  else if (ev_awake && m_ev_on_off == 1)
+    m_power_state->SetValue("on");
+  else if (car_awake && (m_bcm_state == 1 || m_bcm_state == 3))
+    m_power_state->SetValue("accessory");
+  else if (!ev_awake)
+    m_power_state->SetValue("asleep");
+  else
+    m_power_state->SetValue("off");
+  }
+
+/**
  * Ticker1: Called every second
  */
 void OvmsVehicleNissanLeaf::Ticker1(uint32_t ticker)
@@ -2362,6 +2394,7 @@ void OvmsVehicleNissanLeaf::Ticker1(uint32_t ticker)
   // Update any derived values
   // Energy used varies a lot during driving
   HandleEnergy();
+  HandlePowerState();
   }
 
 /**

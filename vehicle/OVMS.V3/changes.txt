@@ -1,6 +1,12 @@
 Open Vehicle Monitor System v3 - Change log
 
 ????-??-?? ???  ???????  OTA release
+- Nissan Leaf, model year set to 2013, 2014 or 2015: new metric xnl.v.e.state, updated every
+    second from one signal per step: ready is the ready lamp (0x50d byte 2 bits 7-6 = 2), on is
+    0x11a byte 1 bits 7-6 = 1, accessory is 0x60d byte 1 bits 2-1 = 1 or 3, asleep is no frame on
+    the EV bus for 1.5 s, off is anything else. v.e.on and v.e.awake are not changed.
+  New metric:
+    xnl.v.e.state                      -- asleep, off, accessory, on or ready
 - Nissan Leaf, model year set to 2013 or later (not ZE1):
     - Car on is detected from the ready lamp (0x50d). Since the CAN2 filter was added, v.e.on was only
       set when shifting to D or R and the trip counters were not reset.
