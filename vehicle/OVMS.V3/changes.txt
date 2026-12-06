@@ -1,6 +1,8 @@
 Open Vehicle Monitor System v3 - Change log
 
 ????-??-?? ???  ???????  OTA release
+- Nissan Leaf, model year 2013 to 2015: xnl.v.e.hvac.auto is set from 0x54b byte 1 bits 2 and 1
+    (both set = auto). It was only set for model year 2016 and later.
 - Nissan Leaf, model year set to 2013 or later (not ZE1):
     - Car on is detected from the ready lamp (0x50d). Since the CAN2 filter was added, v.e.on was only
       set when shifting to D or R and the trip counters were not reset.

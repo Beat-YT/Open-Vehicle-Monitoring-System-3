@@ -1511,6 +1511,8 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan1(CAN_frame_t* p_frame)
         // The following 2 values work only when preheat is activated while connected to charger.
         m_climate_remoteheat->SetValue(d[1] == 0x4b);
         m_climate_remotecool->SetValue(d[1] == 0x71);
+        // d[1] bits 2 and 1 are both set in auto (0x47, 0x76), not in manual (0x48, 0x49, 0x78) or off (0x08)
+        m_climate_auto->SetValue((d[1] & 0x06) == 0x06);
         hvac_calculated = (climate_on
                         & (m_climate_fan_speed->AsInt() != 0)
                         & !m_climate_really_off);
