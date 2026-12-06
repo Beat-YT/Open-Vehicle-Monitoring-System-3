@@ -1344,8 +1344,16 @@ void OvmsVehicleNissanLeaf::IncomingFrameCan1(CAN_frame_t* p_frame)
 
       if (StandardMetrics.ms_v_charge_voltage->AsFloat() > 0 && !vg_state)
         {
+        uint8_t ac_class = (d[3] >> 3) & 0x03;
         StandardMetrics.ms_v_charge_current->SetValue(charge_power / StandardMetrics.ms_v_charge_voltage->AsFloat());
-        StandardMetrics.ms_v_charge_climit->SetValue(max_charge_power / StandardMetrics.ms_v_charge_voltage->AsFloat());
+        if (ac_state && !qc_state && !cfg_ze1 && (ac_class == 1 || ac_class == 2) &&
+            MyConfig.GetParamValueInt("xnl", "modelyear", DEFAULT_MODEL_YEAR) < 2016)
+          {
+          // max charge power per amp of pilot: 92W in the 100V class, 205W in the 200V class
+          StandardMetrics.ms_v_charge_climit->SetValue((int)(max_charge_power / (ac_class == 1 ? 92 : 205) + 0.5f));
+          }
+        else
+          StandardMetrics.ms_v_charge_climit->SetValue(max_charge_power / StandardMetrics.ms_v_charge_voltage->AsFloat());
         StandardMetrics.ms_v_charge_power->SetValue(charge_power / 1000.0);
         }
       else if (StandardMetrics.ms_v_gen_voltage->AsFloat() > 0 && vg_state)

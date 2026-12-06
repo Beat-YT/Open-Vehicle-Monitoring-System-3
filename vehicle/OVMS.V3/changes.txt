@@ -1,6 +1,9 @@
 Open Vehicle Monitor System v3 - Change log
 
 ????-??-?? ???  ???????  OTA release
+- Nissan Leaf, model year 2013 to 2015: v.c.climit on AC is the 0x390 maximum charge power divided by
+    92 W per amp (100 V class) or 205 W per amp (200 V class), rounded to whole amps. It was divided
+    by 110 V or 220 V.
 - Server V2 (MP): added an optional liveness check in the web UI. When enabled, the client sends
     an MP ping after the configured period without inbound traffic and reconnects if no response is
     received within another 30 seconds. When disabled, the existing `timeout.rx` workaround remains
