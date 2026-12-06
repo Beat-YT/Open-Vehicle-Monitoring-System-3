@@ -240,6 +240,7 @@ class OvmsVehicleNissanLeaf : public OvmsVehicle
     OvmsMetricInt *m_climate_fan_speed_limit;
     OvmsMetricFloat *m_climate_setpoint;
     OvmsMetricBool *m_climate_auto;
+    OvmsMetricFloat *m_climate_heater_power;
     OvmsMetricFloat  *mt_pos_odometer_start;  // ODOmeter at Start to count trips
 
     // Relay statuses
