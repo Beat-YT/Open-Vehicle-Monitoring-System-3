@@ -2250,6 +2250,33 @@ void OvmsVehicleNissanLeaf::SendCommand(RemoteCommand command)
 
 void OvmsVehicleNissanLeaf::RemoteCommandTimer()
   {
+  int model_year = MyConfig.GetParamValueInt("xnl", "modelyear", DEFAULT_MODEL_YEAR);
+  if (nl_remote_command == STOP_CHARGING && model_year >= 2013 && model_year <= 2015)
+    {
+    // one burst of spoofed 0x1db frames per try, then wait for the charge to stop
+    if (!StandardMetrics.ms_v_charge_inprogress->AsBool())
+      {
+      ESP_LOGI(TAG, "Stop Charging: charge stopped");
+      nl_remote_command_ticker = 0;
+      xTimerStop(m_remoteCommandTimer, 0);
+      }
+    else if (nl_remote_command_ticker == 0)
+      {
+      ESP_LOGW(TAG, "Stop Charging: sent, the car is still charging");
+      m_stop_charge_failed = true;
+      xTimerStop(m_remoteCommandTimer, 0);
+      }
+    else
+      {
+      if (nl_remote_command_ticker % STOP_CHARGE_CONFIRM_TIME == 0)
+        {
+        SendCommand(STOP_CHARGING);
+        }
+      nl_remote_command_ticker--;
+      }
+    return;
+    }
+
   ESP_LOGI(TAG, "RemoteCommandTimer %d", nl_remote_command_ticker);
   // if lock or unlock is successful don't repeat command
   if (nl_remote_command == LOCK_DOORS && StandardMetrics.ms_v_env_locked->AsBool())
@@ -2306,6 +2333,12 @@ void OvmsVehicleNissanLeaf::Ticker1(uint32_t ticker)
   // Update any derived values
   // Energy used varies a lot during driving
   HandleEnergy();
+
+  if (m_stop_charge_failed)
+    {
+    m_stop_charge_failed = false;
+    MyNotify.NotifyString("alert", "v-nissanleaf.charge.status", "Stop charge failed, the car is still charging");
+    }
   }
 
 /**
@@ -2887,6 +2920,17 @@ OvmsVehicle::vehicle_command_t OvmsVehicleNissanLeaf::RemoteCommandHandler(Remot
   if (!cfg_enable_write) return Fail; //disable commands unless canwrite is true
   ESP_LOGI(TAG, "RemoteCommandHandler");
   
+  int model_year = MyConfig.GetParamValueInt("xnl", "modelyear", DEFAULT_MODEL_YEAR);
+  if (command == STOP_CHARGING && model_year >= 2013 && model_year <= 2015)
+    {
+    // The car is awake while it charges, so no wakeup frames. RemoteCommandTimer()
+    // arms one burst of spoofed 0x1db frames per try and checks the result
+    nl_remote_command = command;
+    nl_remote_command_ticker = STOP_CHARGE_TRIES * STOP_CHARGE_CONFIRM_TIME;
+    xTimerStart(m_remoteCommandTimer, 0);
+    return Success;
+    }
+
   CommandWakeup();
 
   // The GEN 2 Nissan TCU module sends the command repeatedly, so we start
@@ -2964,6 +3008,12 @@ void OvmsVehicleNissanLeaf::MITMDisableTimer()
 OvmsVehicle::vehicle_command_t OvmsVehicleNissanLeaf::CommandStopCharge()
 {
   ESP_LOGI(TAG, "CommandStopCharge - MITM method");
+  int model_year = MyConfig.GetParamValueInt("xnl", "modelyear", DEFAULT_MODEL_YEAR);
+  if (model_year >= 2013 && model_year <= 2015 && !StandardMetrics.ms_v_charge_inprogress->AsBool())
+    {
+    ESP_LOGW(TAG, "CommandStopCharge refused: not charging");
+    return Fail;
+    }
   StandardMetrics.ms_v_charge_substate->SetValue("onrequest");
   return RemoteCommandHandler(STOP_CHARGING);
 }

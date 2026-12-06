@@ -66,6 +66,8 @@
 #define CMD_SetChargeAlerts 204 // (range, soc)
 #define REMOTE_COMMAND_REPEAT_COUNT 24 // number of times to send the remote command after the first time
 #define ACTIVATION_REQUEST_TIME 10 // tenths of a second to hold activation request signal
+#define STOP_CHARGE_TRIES 3 // bursts of spoofed 0x1db frames before giving up
+#define STOP_CHARGE_CONFIRM_TIME 40 // tenths of a second to wait for the charge to stop after each burst
 
 using namespace std;
 
@@ -258,6 +260,7 @@ class OvmsVehicleNissanLeaf : public OvmsVehicle
 
 
     int         m_MITM = 0;
+    bool        m_stop_charge_failed = false;           // Stop charge gave up, reported from Ticker1
     double      m_trip_odo;                             // trip distance estimated from speed
     uint32_t    m_trip_last_upd_time;                   // timestamp as of last trip counter update
     float       m_trip_last_upd_speed;                  // speed as of last trip counter update

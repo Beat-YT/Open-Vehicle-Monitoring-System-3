@@ -1,6 +1,9 @@
 Open Vehicle Monitor System v3 - Change log
 
 ????-??-?? ???  ???????  OTA release
+- Nissan Leaf, model year 2013 to 2015: charge stop is refused when the car is not charging, sends no
+    wakeup frames, answers 9 battery frames (0x1db) per try and checks v.c.charging for 4 seconds, up to
+    3 tries. The alert v-nissanleaf.charge.status is raised when the car keeps charging.
 - Server V2 (MP): added an optional liveness check in the web UI. When enabled, the client sends
     an MP ping after the configured period without inbound traffic and reconnects if no response is
     received within another 30 seconds. When disabled, the existing `timeout.rx` workaround remains
