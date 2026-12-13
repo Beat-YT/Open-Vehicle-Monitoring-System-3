@@ -81,7 +81,7 @@ Rear Defogger               Request only (2013-2017 models) [8]_
 
 .. [2] Some HVAC Status Items have been only verified with 2013-2016 cars and will only work if the year is set in configuration. Also HVAC needs to be in ON position before powering down the vehicle for the metrics to work during pre-heat.
 
-.. [3] Lock/Unlock will work if CAR can bus is awake, this can be activated by turning on A/C. Locking only appears to work for models 2016 onwards or 30kWh models. `GitHub issue <https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3/issues/231>`_ For 2013 to 2015 models see `Vehicle controls`_.
+.. [3] Lock/Unlock will work if CAR can bus is awake, this can be activated by turning on A/C. Locking only appears to work for models 2016 onwards or 30kWh models. `GitHub issue <https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3/issues/231>`_ For 2013 to 2015 models see `Vehicle controls`_. Both commands check the vehicle PIN (``config set password pin 1234``) and are refused when none is set.
 
 .. [4] For ZE0 (2011-2013) vehicles, select the "relative to fixed value" option for SOC display, as the "from dashboard display" method is not supported on these models. For ZE1 (2018+) vehicles, use the "from dashboard display" option for SOC. For further details, see the troubleshooting section :ref:`soc-and-soh-values-showing-0`.
 
@@ -106,8 +106,8 @@ They have been seen on a 2015 model only. Use them at your own risk: they send t
 ================== ==============
 Command            Description
 ================== ==============
-``lock``           Lock all doors. Refused while a door or the hatch is open.
-``unlock``         Unlock all doors
+``lock <pin>``     Lock all doors. Refused while a door or the hatch is open.
+``unlock <pin>``   Unlock all doors
 ``xnl chargeport`` Open the charge port lid
 ``xnl horn``       Sound the horn
 ``xnl flash``      Flash the exterior lights
@@ -116,7 +116,7 @@ Command            Description
 
 All of them are refused while the car is ready to drive. The result of a command is written to the log.
 
-``lock`` and ``unlock`` are the standard commands of the firmware. They take one argument, which this module does not check (for example ``lock 0``). They return once the command is accepted. The module then waits up to 2 seconds for the lock state in 0x60d and raises an alert notification (``v-nissanleaf.lock.status``) when the state does not follow, when the BCM does not answer, or when the alarm is still armed after an unlock.
+``lock`` and ``unlock`` return once the command is accepted. The module then waits up to 2 seconds for the lock state in 0x60d and raises an alert notification (``v-nissanleaf.lock.status``) when the state does not follow, when the BCM does not answer, or when the alarm is still armed after an unlock.
 
 On the 2015 test car the lock command did not arm the alarm, and the unlock command did not disarm an armed alarm: opening a door afterwards set it off.
 

@@ -3022,6 +3022,11 @@ static bool UseBodyLock()
 
 OvmsVehicle::vehicle_command_t OvmsVehicleNissanLeaf::CommandLock(const char* pin)
   {
+  if (!PinCheck(pin))
+    {
+    ESP_LOGE(TAG, "Lock: PIN check failed");
+    return Fail;
+    }
   if (UseBodyLock())
     {
     return BodyCommandStart(BODY_LOCK);
@@ -3031,6 +3036,11 @@ OvmsVehicle::vehicle_command_t OvmsVehicleNissanLeaf::CommandLock(const char* pi
 
 OvmsVehicle::vehicle_command_t OvmsVehicleNissanLeaf::CommandUnlock(const char* pin)
   {
+  if (!PinCheck(pin))
+    {
+    ESP_LOGE(TAG, "Unlock: PIN check failed");
+    return Fail;
+    }
   if (UseBodyLock())
     {
     return BodyCommandStart(BODY_UNLOCK);
