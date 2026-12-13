@@ -81,7 +81,7 @@ Rear Defogger               Request only (2013-2017 models) [8]_
 
 .. [2] Some HVAC Status Items have been only verified with 2013-2016 cars and will only work if the year is set in configuration. Also HVAC needs to be in ON position before powering down the vehicle for the metrics to work during pre-heat.
 
-.. [3] Lock/Unlock will work if CAR can bus is awake, this can be activated by turning on A/C. Locking only appears to work for models 2016 onwards or 30kWh models. `GitHub issue <https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3/issues/231>`_ For 2013 to 2015 models see `Vehicle controls`_. Both commands check the vehicle PIN (``config set password pin 1234``) and are refused when none is set.
+.. [3] Lock/Unlock will work if CAR can bus is awake, this can be activated by turning on A/C. Locking only appears to work for models 2016 onwards or 30kWh models. `GitHub issue <https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3/issues/231>`_ For 2013 to 2015 models see `Vehicle controls`_. Needs the vehicle PIN (``config set password pin 1234``).
 
 .. [4] For ZE0 (2011-2013) vehicles, select the "relative to fixed value" option for SOC display, as the "from dashboard display" method is not supported on these models. For ZE1 (2018+) vehicles, use the "from dashboard display" option for SOC. For further details, see the troubleshooting section :ref:`soc-and-soh-values-showing-0`.
 
@@ -97,11 +97,9 @@ Rear Defogger               Request only (2013-2017 models) [8]_
 Vehicle controls
 ----------------
 
-With the model year set to 2013, 2014 or 2015, the commands below go through the body control module (BCM) on the CAR bus. They are off by default and need CAN writes enabled::
+Body commands for model years 2013 to 2015, sent on the CAR bus. Off by default, and CAN writes must be enabled::
 
   config set xnl control.enabled yes
-
-They have been seen on a 2015 model only. Use them at your own risk: they send the system control frame of the BCM (0x35d) to wake the body network and to open the charge port, and diagnostic active tests (service 0x30 on 0x745) for everything else.
 
 ================== ==============
 Command            Description
@@ -114,11 +112,11 @@ Command            Description
 ``xnl buzzer``     Sound the key warning buzzer
 ================== ==============
 
-All of them are refused while the car is ready to drive. The result of a command is written to the log.
+Seen on a 2015 model only, use at your own risk. The charge port lid and the wake of a sleeping car use the system control frame of the BCM (0x35d), the other commands are BCM active tests (service 0x30 on 0x745).
 
-``lock`` and ``unlock`` return once the command is accepted. The module then waits up to 2 seconds for the lock state in 0x60d and raises an alert notification (``v-nissanleaf.lock.status``) when the state does not follow, when the BCM does not answer, or when the alarm is still armed after an unlock.
+All commands are refused while the car is ready to drive. Results are written to the log.
 
-On the 2015 test car the lock command did not arm the alarm, and the unlock command did not disarm an armed alarm: opening a door afterwards set it off.
+``lock`` and ``unlock`` do not arm or disarm the alarm. An alert notification (``v-nissanleaf.lock.status``) is raised when the lock state (0x60d) does not follow within 2 seconds, or when the alarm is still armed after an unlock.
 
 ----------------
 CAN Bus Mapping
