@@ -14,11 +14,12 @@ Adapter
 -------
 
 The adapter connects to the J533 gateway harness connector, giving access to
-the Comfort CAN (KCAN) and Powertrain CAN (FCAN) buses.  Everything the module
-reads arrives on KCAN: the J533 gateway rebroadcasts the powertrain/HV frames
-(VIN, gear selector, SoC, pack current/voltage, speed) onto KCAN, so a single
-KCAN tap sees them all.  The module therefore registers KCAN only; FCAN is
-present on the adapter but not used.
+the Comfort CAN (KCAN) and Powertrain CAN (FCAN) buses.  While the car is
+awake, everything the module reads arrives on KCAN: the J533 gateway rebroadcasts
+the powertrain/HV frames (VIN, gear selector, SoC, pack current/voltage, speed)
+onto KCAN.  During AC charging the car lets KCAN sleep, so the module also
+listens on FCAN (listen-only, it never transmits there) and uses it only while
+KCAN is silent, see `Charging While KCAN Sleeps`_.
 
 The adapter extends the car harness — pins are connected straight through,
 with the CAN pairs run as twisted pair (e.g. from CAT6 cable).  The
@@ -160,7 +161,10 @@ Furthermore to make it compatible with climate control:
 * Enabling climate control while plugged in will cause the car to start charging again
 * To avoid climate preconditioning from starting when using the charge start command while unplugged the flag "climatise on battery" is cleared
 
-Charge current limit only supports a few set values: 5A, 10A, 13A or 32A (= Max)
+Charge current limit accepts any whole amp value from 2A to 32A (32A = Max). The car's own screen only
+offers 5A, 10A, 13A and Max and shows any other value as 10A (display only); the car charges with the
+value that was set. 2A, 5A, 10A, 13A and Max have been tested on the car. 2A is the lowest value that
+charges steadily: at 1A the car keeps stopping and restarting the charge.
 
 -------------------------
 Climate and Charge Status
@@ -181,7 +185,7 @@ Metric                              Meaning
 ``xvg.v.env.heated_rear_window``    Rear window heating running in a remote session
 ``xvg.v.c.bcu.mode``                Charge mode: ``off``, ``AC``, ``DC``, ``conditioning`` …
 ``xvg.v.c.bcu.state``               Charge state: ``idle``, ``running``, ``completed``, ``aborted: <reason>`` …
-``xvg.v.c.bcu.remaining``           Remaining charge time in minutes, by the minute (-1 = none)
+``xvg.v.c.bcu.remaining``           Remaining charge time in minutes, in 5-minute steps (-1 = none)
 ``xvg.v.c.bcu.startreason``         What started the charge: ``timer 1`` … ``timer 4``, ``immediately`` …
 ``xvg.v.c.bcu.raw``                 The car's charge status bytes, for diagnosis
 ``xvg.v.c.plug.state``              ``plugged`` / ``unplugged``
@@ -201,3 +205,27 @@ Metric                              Meaning
 * Alerts: ``xvg.climate`` when remote climate or seat / window heating stops or does not start for a reason (sent
   only if it does not run again within 15 s, and not when the driver switches the car on or opens it);
   ``xvg.charge`` when charging is aborted or the charge port lock reports an error
+* When the battery control unit rejects a command, the failure alert and the command's output give the car's
+  error code. Codes seen on the car also get a name: "start refused, charge plug not locked (error 0x42)" was
+  sent for a charge start with the charge cable unplugged, and with it plugged in but not locked. Any other code
+  reads "unknown error (error 0xNN)"
+
+--------------------------
+Charging While KCAN Sleeps
+--------------------------
+
+The car keeps AC charging with KCAN asleep, and FCAN then still carries the charge frames. While KCAN is
+silent (10 s without a frame), the module takes these from FCAN instead:
+
+* SoC (0x131), pack current / voltage / power and charge current / power (0x191), charging state, type and time to
+  full (0x594), pack temperature (0x59E) and energy content (0x5CA)
+* The battery control unit's plug, charge and climate status (see `Climate and Charge Status`_)
+
+Notes:
+
+* The range estimate is not in this set: it keeps its last value until KCAN wakes up
+* FCAN carries about 900 frames per second. A hardware filter in the CAN controller lets only the frames above
+  through (about 70 per second), so the extra CPU load stays small. It is set again whenever ``can2`` restarts,
+  e.g. after ``can can2 start``. For an unfiltered capture, clear it with ``can can2 setaccfilter`` (no arguments)
+* While KCAN is awake, FCAN frames are ignored: KCAN carries the same values
+* ``power can2 off`` stops the FCAN fallback until ``can can2 start listen 500000`` or a reboot
