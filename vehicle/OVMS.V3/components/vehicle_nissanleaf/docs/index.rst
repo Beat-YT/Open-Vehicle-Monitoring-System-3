@@ -97,7 +97,7 @@ Rear Defogger               Request only (2013-2017 models) [8]_
 Vehicle controls
 ----------------
 
-Body commands for model years 2013 to 2015, sent on the CAR bus. Off by default, and CAN writes must be enabled::
+Body commands, sent on the CAR bus (not for ZE1). Off by default, and CAN writes must be enabled::
 
   config set xnl control.enabled yes
 
@@ -116,7 +116,7 @@ Seen on a 2015 model only, use at your own risk. The charge port lid and the wak
 
 All commands are refused while the car is ready to drive. Results are written to the log.
 
-``lock`` and ``unlock`` do not arm or disarm the alarm. An alert notification (``v-nissanleaf.lock.status``) is raised when the lock state (0x60d) does not follow within 2 seconds, or when the alarm is still armed after an unlock.
+``lock`` and ``unlock`` go through the BCM with the model year set to 2013, 2014 or 2015. They do not arm or disarm the alarm. An alert notification (``v-nissanleaf.lock.status``) is raised when the lock state (0x60d) does not follow within 2 seconds, or when the alarm is still armed after an unlock.
 
 ----------------
 CAN Bus Mapping

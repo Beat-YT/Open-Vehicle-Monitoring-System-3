@@ -3,8 +3,8 @@ Open Vehicle Monitor System v3 - Change log
 ????-??-?? ???  ???????  OTA release
 - Nissan Leaf: lock and unlock check the vehicle PIN (config password/pin), for every model year.
     They are refused when no PIN is set.
-- Nissan Leaf, model year set to 2013, 2014 or 2015: body commands through the BCM on the CAR bus.
-    Lock and unlock use them.
+- Nissan Leaf (not ZE1): body commands through the BCM on the CAR bus.
+    Lock and unlock use them with the model year set to 2013, 2014 or 2015.
   New commands:
     xnl chargeport                     -- Open the charge port lid
     xnl horn                           -- Sound the horn

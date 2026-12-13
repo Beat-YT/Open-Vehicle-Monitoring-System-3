@@ -49,8 +49,7 @@ void OvmsVehicleNissanLeaf::BodyCommandAdd(uint8_t wait, uint16_t id, uint8_t b0
 
 OvmsVehicle::vehicle_command_t OvmsVehicleNissanLeaf::BodyCommandStart(BodyCommand command)
   {
-  int model_year = MyConfig.GetParamValueInt("xnl", "modelyear", DEFAULT_MODEL_YEAR);
-  if (cfg_ze1 || model_year < 2013 || model_year > 2015)
+  if (cfg_ze1)
     {
     return NotImplemented;
     }

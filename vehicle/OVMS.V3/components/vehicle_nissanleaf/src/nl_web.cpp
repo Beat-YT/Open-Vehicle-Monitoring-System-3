@@ -198,8 +198,8 @@ void OvmsVehicleNissanLeaf::WebCfgFeatures(PageEntry_t& p, PageContext_t& c)
   c.input_checkbox("Enable CAN writes", "canwrite", canwrite,
     "<p>Controls overall CAN write access, some functions like remote heating depend on this.</p>");
   c.input_checkbox("Enable body commands", "bodycommands", bodycommands,
-    "<p>Master switch for the lock, unlock, charge port, horn, lights and buzzer commands through the body control module, "
-    "for model years 2013 to 2015. Seen on a 2015 Leaf only.</p>");
+    "<p>Master switch for the charge port, horn, lights and buzzer commands through the body control module, "
+    "and for lock and unlock on model years 2013 to 2015. Seen on a 2015 Leaf only.</p>");
   c.input("number", "Model year", "modelyear", modelyear.c_str(), "Default: " STR(DEFAULT_MODEL_YEAR),
     "<p>This determines the format of CAN write messages as it differs slightly between model years.</p>",
     "min=\"2011\" step=\"1\"", "");
